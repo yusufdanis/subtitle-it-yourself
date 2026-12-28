@@ -26,7 +26,7 @@ HOW TO START
 Was the page already open when you added the extension? Reload it once.
 
 PRIVATE
-No account, no server, no tracking. Your files and settings stay in your browser.
+No account, no server, no tracking. Your files, the names of the films they belong to and your settings are saved in your browser and are never sent anywhere. You can delete them at any time.
 
 GOOD TO KNOW
 • You bring your own files. The extension has no subtitles in it, doesn't search for any, and isn't made for writing them.
@@ -90,7 +90,7 @@ The subtitles are drawn inside the site's video player and have to follow it. Th
 
 **Remote code** No. All code is in the package.
 
-**Data usage** No category applies: the files, titles and settings are stored on the user's own device and never sent anywhere. The three statements below it are true for this extension.
+**Data usage** No category applies: the files, titles and settings are stored on the user's own device and never sent anywhere. If there is a box **I do not collect any user data**, tick that one. The three statements below it are true for this extension.
 
 **Privacy policy URL**
 
@@ -100,15 +100,17 @@ https://github.com/yusufdanis/subtitle-it-yourself/blob/main/PRIVACY.md
 
 ## Test instructions
 
+No user name or password.
+
 ```text
 Needs a Prime Video account.
 1. Save these three lines as test.srt:
 1
 00:00:00,000 --> 03:00:00,000
 It works
-2. Play any film or episode on primevideo.com or amazon.com/gp/video.
-3. Drop test.srt on the picture. "It works" appears at the bottom.
-4. Press O, or click the subtitle button at the top right of the player, to change its size, colours and timing.
+2. Play any film on primevideo.com or amazon.com/gp/video.
+3. Drop test.srt on the picture: "It works" appears at the bottom.
+4. Press O, or click the subtitle button at the top right of the player, for size, colours and timing.
 5. Reload the page and play the film again: the subtitle is remembered.
 ```
 
