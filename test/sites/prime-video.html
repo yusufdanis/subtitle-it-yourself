@@ -1,0 +1,199 @@
+<!doctype html>
+<!-- A stand-in for Prime Video's page and player. It has the names, places and habits of the real one
+     (as seen on 2026-12-28) that the extension relies on, and nothing else of it. Tests drive it
+     through window.mock. -->
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Prime Video: Quiet Harbour</title>
+    <style>
+      body { margin: 0; background: #0f171e; color: #fff; font-family: Arial; }
+      [id^="dv-web-player"] { display: none; }
+      [id^="dv-web-player"].dv-player-fullscreen { display: block; position: fixed; inset: 0; z-index: 9999; background: #000; }
+      .surface, .atvwebplayersdk-player-container { position: absolute; inset: 0; }
+      video { width: 100%; height: 100%; object-fit: cover; }
+      .bar { position: absolute; z-index: 10; left: 2%; right: 2%; top: 27px; display: flex; justify-content: flex-end; pointer-events: none; }
+      .bar button { position: relative; width: 57px; height: 57px; border: 0; background: none; color: #fff; font-size: 20px; pointer-events: auto; }
+      .atvwebplayersdk-title-text { position: absolute; left: 111px; top: 32px; font-size: 28px; font-weight: 700; }
+      .atvwebplayersdk-episode-info { position: absolute; left: 111px; top: 66px; }
+      .rating { position: absolute; left: 111px; top: 40px; }
+      .seek { position: absolute; left: 36px; right: 36px; bottom: 112px; display: flex; align-items: center; gap: 14px; }
+      .seek input { flex: 1; }
+      #atvwebplayersdk-volume-slider { position: absolute; right: 220px; top: 98px; width: 45px; height: 222px; opacity: 0; }
+      .ad { position: absolute; left: 36px; bottom: 160px; padding: 8px; background: #333; }
+    </style>
+  </head>
+  <body>
+    <h1>Quiet Harbour</h1>
+    <input id="search" aria-label="Search">
+    <div id="dv-web-player" tabindex="-1">
+      <div class="surface"><video muted></video></div>
+      <div class="atvwebplayersdk-player-container"></div>
+    </div>
+
+    <script>
+      const player = document.getElementById('dv-web-player');
+      const container = player.querySelector('.atvwebplayersdk-player-container');
+      let video = player.querySelector('video');
+
+      const mock = {
+        title: 'Quiet Harbour',
+        episode: '', // "S5 E6 The storm"
+        length: 5572, // of the film, in seconds
+        ads: 0, // how far the video's clock is ahead of the film
+        rating: false, // the age rating stands where the title would be
+        older: false, // the site's older layout: an empty ad box all the time, and other names for the times
+        replace: 0, // the next film comes in a new video element, after so many seconds without any
+        keys: [], // keys and clicks that reached the player
+        clicks: 0,
+      };
+
+      const make = (tag, props) => Object.assign(document.createElement(tag), props);
+      const time = (seconds) => {
+        const t = Math.round(seconds);
+        return `${Math.floor(t / 3600)}:${String(Math.floor(t / 60) % 60).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+      };
+
+      // ---- the controls, which are in the page only while they show
+      let controls = null;
+      let hiding = 0;
+      let inAd = false;
+
+      mock.show = (ms = 3000) => {
+        clearTimeout(hiding);
+        hiding = setTimeout(mock.hide, ms);
+        if (controls) return;
+        controls = make('div');
+        if (mock.rating) controls.append(make('div', { className: 'rating', textContent: 'Rated 18+' }));
+        else {
+          controls.append(make('div', { className: 'atvwebplayersdk-title-text', textContent: mock.title }));
+          if (mock.episode) controls.append(make('span', { className: 'atvwebplayersdk-episode-info', textContent: mock.episode }));
+        }
+        const bar = make('div', { className: 'bar' });
+        for (const [name, text] of [['captions-toggle', 'cc'], ['mute-toggle', 'mu'], ['pip-toggle', 'pp'], ['fullscreen-toggle', 'fs'], ['speed-control', '1x'], ['settings', '⋮']]) {
+          bar.append(make('button', { id: `atvwebplayersdk-${name}-button`, textContent: text }));
+        }
+        const seek = make('div', { className: 'seek' });
+        const name = (part) => (mock.older ? {} : { id: `atvwebplayersdk-${part}` });
+        seek.append(
+          make('div', name('time-indicator')),
+          make('input', { type: 'range', min: 0, max: 100, step: 'any' }),
+          make('div', name('time-remaining-indicator')),
+        );
+        controls.append(bar, seek, make('input', { type: 'range', id: 'atvwebplayersdk-volume-slider', max: 100, value: 0 }));
+        container.append(controls);
+        document.getElementById('atvwebplayersdk-fullscreen-toggle-button').onclick = (event) => {
+          event.stopPropagation();
+          if (document.fullscreenElement) document.exitFullscreen();
+          else player.requestFullscreen();
+        };
+        paint();
+      };
+      mock.hide = () => {
+        controls?.remove();
+        controls = null;
+      };
+      const paint = () => {
+        if (!controls || inAd) return;
+        const film = video.currentTime - mock.ads;
+        const [played, bar, left] = controls.querySelector('.seek').children;
+        bar.value = (film / mock.length) * 100;
+        played.textContent = time(film);
+        left.textContent = time(mock.length - Math.round(film));
+      };
+      setInterval(paint, 250); // the real bar moves about four times a second
+
+      // ---- playing
+      const wait = (seconds) => new Promise((done) => setTimeout(done, seconds * 1000));
+      const once = (type) => new Promise((done) => video.addEventListener(type, done, { once: true }));
+
+      // Another film or episode in the open player. The video is empty for a moment, but still gives the
+      // last one's address as its current one.
+      mock.next = async (clip = '/film.webm') => {
+        const data = await (await fetch(clip)).blob();
+        if (mock.replace) {
+          video.remove();
+          await wait(mock.replace);
+          video = make('video', { muted: true });
+          player.querySelector('.surface').append(video);
+        } else {
+          video.removeAttribute('src');
+          video.load();
+          await wait(0.3);
+        }
+        video.src = URL.createObjectURL(data);
+        await once('loadedmetadata');
+        await video.play();
+      };
+      mock.open = (clip) => {
+        if (mock.older) container.append(make('div', { className: 'atvwebplayersdk-ad-timer-countdown' }));
+        player.className = 'dv-player-fullscreen';
+        player.focus();
+        mock.show(4000);
+        return mock.next(clip);
+      };
+      mock.close = () => {
+        player.className = '';
+        video.pause();
+        mock.hide();
+      };
+      mock.go = (film) => {
+        video.currentTime = film + mock.ads;
+        return once('seeked');
+      };
+
+      // ---- ads
+      const adNotice = () => {
+        const notice = make('div', { className: 'ad', textContent: 'Ad ' });
+        notice.append(make('span', { className: 'atvwebplayersdk-ad-timer-remaining-time', textContent: '0:10' }));
+        container.append(notice);
+        return notice;
+      };
+      // An ad inside the film's own video, which leaves its clock ahead by more than a minute
+      mock.ad = async (seconds) => {
+        inAd = true;
+        mock.hide();
+        const notice = adNotice();
+        const from = video.currentTime;
+        await wait(seconds);
+        video.currentTime += 60;
+        await once('seeked');
+        mock.ads += video.currentTime - from;
+        notice.remove();
+        inAd = false;
+      };
+      // An ad in a video of its own, over the film's
+      mock.adVideo = async (seconds) => {
+        inAd = true;
+        mock.hide();
+        video.pause();
+        video.style.display = 'none';
+        const notice = adNotice();
+        const ad = make('video', { muted: true, src: '/trailer.webm' });
+        video.after(ad);
+        await ad.play();
+        await wait(seconds);
+        ad.remove();
+        notice.remove();
+        video.style.display = '';
+        inAd = false;
+        await video.play();
+      };
+
+      // ---- what the player itself listens to
+      player.addEventListener('mousemove', () => inAd || mock.show());
+      player.addEventListener('click', () => {
+        mock.clicks++;
+        if (video.paused) video.play();
+        else video.pause();
+      });
+      player.addEventListener('keydown', (event) => {
+        mock.keys.push(event.key);
+        if (event.key !== ' ') return;
+        event.preventDefault();
+        if (video.paused) video.play();
+        else video.pause();
+      });
+    </script>
+  </body>
+</html>

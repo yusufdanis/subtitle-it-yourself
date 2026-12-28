@@ -1,0 +1,17 @@
+{
+  "name": "subtitle-it-yourself",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A Chrome extension that shows your own subtitle files over films and series on streaming sites",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test --test-concurrency=6 \"test/**/*.test.mjs\"",
+    "package": "node store/package.mjs",
+    "images": "node store/icons.mjs && node store/images.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.64.0"
+  }
+}
