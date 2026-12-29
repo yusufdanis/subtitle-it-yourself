@@ -2,6 +2,8 @@
 
 A Chrome extension that shows your own subtitle files over films and series on streaming sites. For when you have found the right subtitles, but the site doesn't offer them.
 
+**[Get it from the Chrome Web Store](https://chromewebstore.google.com/detail/subtitle-it-yourself/cgbinmhihahcmjfgncookngacjcgbfid)**
+
 ![A film with English and Spanish subtitles](store/images/1-playing.png)
 
 - **Drop a file on the picture**, or choose one in the player. It is remembered for that film or episode, together with its timing.
@@ -24,6 +26,10 @@ In Chrome 130 or newer, and it should work in other browsers built on it, such a
 More sites can be added: everything about a site is in one file. [CONTRIBUTING.md](CONTRIBUTING.md) shows how.
 
 ## Install
+
+[Add it from the Chrome Web Store](https://chromewebstore.google.com/detail/subtitle-it-yourself/cgbinmhihahcmjfgncookngacjcgbfid). If a streaming page was already open, reload it.
+
+Or load it from this repository, for example to change something in it:
 
 1. Download this repository (**Code → Download ZIP**) and unpack it somewhere it can stay.
 2. Open `chrome://extensions` and turn on **Developer mode** at the top right.

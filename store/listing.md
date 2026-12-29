@@ -1,5 +1,7 @@
 # Chrome Web Store listing
 
+The item: https://chromewebstore.google.com/detail/subtitle-it-yourself/cgbinmhihahcmjfgncookngacjcgbfid
+
 What to fill in on the store's pages. The pictures are in `store/images/`, the package comes from `npm run package`.
 
 ## Store listing
